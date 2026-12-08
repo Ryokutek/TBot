@@ -56,7 +56,7 @@ public sealed class LongPollingService : ILongPollingService
         {
             try
             {
-                var response = await _botClient.GetUpdateAsync(_updateOptions);
+                var response = await _botClient.GetUpdateAsync(_updateOptions, ct);
 
                 var updates = response.Result;
                 if (updates is null || updates.Count == 0)

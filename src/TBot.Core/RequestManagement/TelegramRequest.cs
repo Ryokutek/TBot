@@ -1,4 +1,6 @@
-﻿using TBot.Core.TBot;
+using System.Globalization;
+using TBot.Core.RequestManagement.Models;
+using TBot.Core.TBot;
 
 namespace TBot.Core.RequestManagement;
 
@@ -34,42 +36,83 @@ public class TelegramRequest
     
     public HttpRequestMessage Build()
     {
-        var httpRequestMessage = new HttpRequestMessage();
-        var uriBuilder = new UriBuilder(GetBaseUrl(_token) + _requestDescriptor.Endpoint);
-        
+        var httpRequestMessage = new HttpRequestMessage
+        {
+            Method = _requestDescriptor.Method
+        };
+
         foreach (var parameter in _requestDescriptor.Headers)
         {
             httpRequestMessage.Headers.TryAddWithoutValidation(parameter.Key, parameter.Value);
         }
 
-        if (_requestDescriptor.Contents.Count != 0) {
-            httpRequestMessage.Content = BuildHttpContent();
+        var uriBuilder = new UriBuilder(GetBaseUrl(_token) + _requestDescriptor.Endpoint);
+
+        if (_requestDescriptor.Method == HttpMethod.Get) {
+            uriBuilder.Query = BuildQueryString();
+        }
+        else if (_requestDescriptor.Contents.Count != 0) {
+            httpRequestMessage.Content = BuildMultipartContent();
+        }
+        else {
+            httpRequestMessage.Content = new FormUrlEncodedContent(GetFields());
         }
 
-        uriBuilder.Query = string.Join("&", _requestDescriptor.QueryParameters
-            .Select(x => $"{x.Key}={x.Value}"));
-        
-        httpRequestMessage.RequestUri = new Uri(uriBuilder.Uri.AbsoluteUri);
-        httpRequestMessage.Method = _requestDescriptor.Method;
+        httpRequestMessage.RequestUri = uriBuilder.Uri;
         return httpRequestMessage;
     }
 
-    private HttpContent BuildHttpContent()
+    private string BuildQueryString()
+    {
+        return string.Join("&", GetFields()
+            .Select(field => $"{Uri.EscapeDataString(field.Key)}={Uri.EscapeDataString(field.Value)}"));
+    }
+
+    private IEnumerable<KeyValuePair<string, string>> GetFields()
+    {
+        return _requestDescriptor.QueryParameters
+            .Where(parameter => parameter.Value is not null)
+            .Select(parameter => new KeyValuePair<string, string>(parameter.Key, FormatValue(parameter.Value!)));
+    }
+
+    private static string FormatValue(object value)
+    {
+        return value switch
+        {
+            string text => text,
+            bool flag => flag ? "true" : "false",
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? string.Empty
+        };
+    }
+
+    private MultipartFormDataContent BuildMultipartContent()
     {
         var multipartFormDataContent = new MultipartFormDataContent();
+
+        foreach (var field in GetFields())
+        {
+            multipartFormDataContent.Add(new StringContent(field.Value), field.Key);
+        }
+
         foreach (var content in _requestDescriptor.Contents)
         {
-            switch (content.MediaType)
-            {
-                case ContentHeaders.MultipartFormData:
-                    multipartFormDataContent.Add(new StreamContent((Stream)content.Value), content.Name, content.Name);
-                    break;
-                case ContentHeaders.TextPlain:
-                    multipartFormDataContent.Add(new StringContent((content.Value as string)!), content.Name);
-                    break;
-            }
+            AddContent(multipartFormDataContent, content);
         }
 
         return multipartFormDataContent;
+    }
+
+    private static void AddContent(MultipartFormDataContent multipartFormDataContent, Content content)
+    {
+        switch (content.MediaType)
+        {
+            case ContentHeaders.MultipartFormData:
+                multipartFormDataContent.Add(new StreamContent((Stream)content.Value), content.Name, content.Name);
+                break;
+            case ContentHeaders.TextPlain:
+                multipartFormDataContent.Add(new StringContent((content.Value as string)!), content.Name);
+                break;
+        }
     }
 }

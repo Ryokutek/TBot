@@ -1,8 +1,8 @@
-﻿using TBot.Dto.Updates;
+using TBot.Dto.Updates;
 
 namespace TBot.Core.UpdateEngine.Interfaces;
 
 public interface IUpdateEngineService
 {
-    Task ExecuteAsync(UpdateDto updateDto);
+    Task ExecuteAsync(UpdateDto updateDto, CancellationToken cancellationToken = default);
 }

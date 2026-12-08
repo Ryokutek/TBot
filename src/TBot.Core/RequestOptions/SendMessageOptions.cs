@@ -18,7 +18,7 @@ public class SendMessageOptions(ChatIdentifier chatId, string text) : BaseOption
     [QueryParameter("parse_mode")]
     public ParseMode? ParseMode { get; set; }
         
-    [QueryParameter("entities")]
+    [QueryParameter("entities", IsJson = true)]
     public List<MessageEntityDto>? Entities { get; set; }
     
     [QueryParameter("disable_web_page_preview")]

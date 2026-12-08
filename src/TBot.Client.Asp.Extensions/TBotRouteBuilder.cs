@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TBot.Core.ConfigureOptions;
 using TBot.Core.TBot.EnvironmentManagement;
+using TBot.Core.UpdateEngine.Interfaces;
 using TBot.Dto.Updates;
 
 namespace TBot.Client.Asp.Extensions;
@@ -36,9 +37,11 @@ public class TBotRouteBuilder(IEndpointRouteBuilder endpointRouteBuilder)
         var pattern = scope.ServiceProvider.GetRequiredService<IOptionsSnapshot<TBotOptions>>().Value.UpdatePath;
         
         return UseTBot(endpointRouteBuilder, pattern, endpointRouteBuilder.ServiceProvider, 
-            async (_, serviceProvider, update) =>
+            async (context, serviceProvider, update) =>
             {
                 await using var innerScope = serviceProvider.CreateAsyncScope();
+                var updateEngine = innerScope.ServiceProvider.GetRequiredService<IUpdateEngineService>();
+                await updateEngine.ExecuteAsync(update, context.RequestAborted);
             });
     }
     

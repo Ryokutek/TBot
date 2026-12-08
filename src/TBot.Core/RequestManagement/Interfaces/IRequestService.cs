@@ -1,6 +1,6 @@
-﻿namespace TBot.Core.RequestManagement.Interfaces;
+namespace TBot.Core.RequestManagement.Interfaces;
 
 public interface IRequestService
 {
-    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request);
+    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default);
 }

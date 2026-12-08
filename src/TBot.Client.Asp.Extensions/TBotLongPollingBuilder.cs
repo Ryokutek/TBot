@@ -24,7 +24,7 @@ public class TBotLongPollingBuilder(IServiceProvider serviceProvider)
         {
             await using var scope = serviceProvider.CreateAsyncScope();
             var updateEngine = scope.ServiceProvider.GetRequiredService<IUpdateEngineService>();
-            await updateEngine.ExecuteAsync(update);
+            await updateEngine.ExecuteAsync(update, cancellationToken ?? CancellationToken.None);
         }, cancellationToken);
         
         return serviceProvider;

@@ -1,4 +1,4 @@
-﻿using TBot.Dto.Updates;
+using TBot.Dto.Updates;
 
 namespace TBot.Core.UpdateEngine;
 
@@ -19,22 +19,38 @@ public class UpdateContext
 
     public static UpdateContext Create(UpdateDto updateDto)
     {
+        var userId = ExtractUserId(updateDto);
+
         return new UpdateContext(
             updateDto,
-            ExtractUserId(updateDto),
-            ExtractChatId(updateDto),
+            userId,
+            ExtractChatId(updateDto) ?? userId,
             ExtractUpdateId(updateDto));
     }
     
     private static long ExtractUserId(UpdateDto update)
         => update.Message?.From?.Id
-           ?? update.CallbackQuery?.From.Id
-           ?? throw new InvalidOperationException("UserId not found.");
+           ?? update.EditedMessage?.From?.Id
+           ?? update.CallbackQuery?.From?.Id
+           ?? update.InlineQuery?.From?.Id
+           ?? update.ChosenInlineResult?.From?.Id
+           ?? update.ShippingQuery?.From?.Id
+           ?? update.PreCheckoutQuery?.From?.Id
+           ?? update.PollAnswer?.User?.Id
+           ?? update.MyChatMember?.From?.Id
+           ?? update.ChatMember?.From?.Id
+           ?? update.ChatJoinRequest?.From?.Id
+           ?? 0;
     
     private static long ExtractUpdateId(UpdateDto update) => update.UpdateId;
 
-    private static long ExtractChatId(UpdateDto update)
-        => update.Message?.Chat.Id
-           ?? update.CallbackQuery?.Message?.Chat.Id
-           ?? throw new InvalidOperationException("ChatId not found.");
+    private static long? ExtractChatId(UpdateDto update)
+        => update.Message?.Chat?.Id
+           ?? update.EditedMessage?.Chat?.Id
+           ?? update.ChannelPost?.Chat?.Id
+           ?? update.EditedChannelPost?.Chat?.Id
+           ?? update.CallbackQuery?.Message?.Chat?.Id
+           ?? update.MyChatMember?.Chat?.Id
+           ?? update.ChatMember?.Chat?.Id
+           ?? update.ChatJoinRequest?.Chat?.Id;
 }

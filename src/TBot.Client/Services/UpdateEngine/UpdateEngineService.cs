@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using TBot.Core.UpdateEngine;
 using TBot.Core.UpdateEngine.Interfaces;
 using TBot.Dto.Updates;
@@ -7,26 +7,36 @@ namespace TBot.Client.Services.UpdateEngine;
 
 public class UpdateEngineService(
     IServiceProvider serviceProvider,
-    IEnumerable<IUpdateTrigger> updateTriggers) : IUpdateEngineService
+    IEnumerable<IUpdateTrigger> updateTriggers,
+    UpdateFallback? fallback = null) : IUpdateEngineService
 {
-    public async Task ExecuteAsync(UpdateDto updateDto)
+    public async Task ExecuteAsync(UpdateDto updateDto, CancellationToken cancellationToken = default)
     {
-        var handlerTypes = new List<Type>();
         var context = UpdateContext.Create(updateDto);
-        
-        foreach (var trigger in updateTriggers)
-        {
-            if (await trigger.CheckAsync(context))
-                handlerTypes.Add(trigger.HandlerType);
-        }
+        var handlerTypes = await FindHandlerTypesAsync(context, cancellationToken);
 
-        await using var scope = serviceProvider.CreateAsyncScope();
         foreach (var handlerType in handlerTypes)
         {
             var handler = (IUpdateHandler)ActivatorUtilities
-                .GetServiceOrCreateInstance(scope.ServiceProvider, handlerType);
+                .GetServiceOrCreateInstance(serviceProvider, handlerType);
 
-            await handler.ExecuteAsync(context, CancellationToken.None);
+            await handler.ExecuteAsync(context, cancellationToken);
         }
+    }
+
+    private async Task<List<Type>> FindHandlerTypesAsync(UpdateContext context, CancellationToken cancellationToken)
+    {
+        var handlerTypes = new List<Type>();
+
+        foreach (var trigger in updateTriggers)
+        {
+            if (await trigger.CheckAsync(context, cancellationToken))
+                handlerTypes.Add(trigger.HandlerType);
+        }
+
+        if (handlerTypes.Count == 0 && fallback is not null)
+            handlerTypes.Add(fallback.HandlerType);
+
+        return handlerTypes;
     }
 }
