@@ -11,7 +11,7 @@ public class ReplyKeyboardMarkupDto
 	/// Array of button rows, each represented by an Array of KeyboardButton objects
 	/// </summary>
 	[JsonPropertyName("keyboard")]
-	public List<KeyboardButtonDto> Keyboard { get; set; } = null!;
+	public List<List<KeyboardButtonDto>> Keyboard { get; set; } = null!;
 
 	/// <summary>
 	/// Optional. Requests clients to always show the keyboard when the regular keyboard is hidden. Defaults to false, in which case the custom keyboard can be hidden and opened with a keyboard icon.

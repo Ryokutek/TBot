@@ -11,5 +11,5 @@ public class InlineKeyboardMarkupDto
 	/// Array of button rows, each represented by an Array of InlineKeyboardButton objects
 	/// </summary>
 	[JsonPropertyName("inline_keyboard")]
-	public List<InlineKeyboardButtonDto> InlineKeyboard { get; set; } = null!;
+	public List<List<InlineKeyboardButtonDto>> InlineKeyboard { get; set; } = null!;
 }
