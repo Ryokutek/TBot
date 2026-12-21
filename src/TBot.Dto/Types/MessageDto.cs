@@ -303,13 +303,13 @@ public class MessageDto
 	/// Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
 	/// </summary>
 	[JsonPropertyName("migrate_to_chat_id")]
-	public int? MigrateToChatId { get; set; }
+	public long? MigrateToChatId { get; set; }
 
 	/// <summary>
 	/// Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
 	/// </summary>
 	[JsonPropertyName("migrate_from_chat_id")]
-	public int? MigrateFromChatId { get; set; }
+	public long? MigrateFromChatId { get; set; }
 
 	/// <summary>
 	/// Optional. Specified message was pinned. Note that the Message object in this field will not contain further reply_to_message fields even if it is itself a reply.

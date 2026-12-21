@@ -14,19 +14,29 @@ public class CommandTrigger<THandler> : SyncUpdateTrigger<THandler>
 
     protected override bool Check(UpdateContext context)
     {
-        return Matches(context.UpdateDto.Message?.Text, Command);
+        return Matches(context.UpdateDto.Message?.Text, Command, context.BotUsername);
     }
 
-    public static bool Matches(string? text, string command)
+    public static bool Matches(string? text, string command, string? botUsername = null)
     {
         if (string.IsNullOrEmpty(text) || text[0] != CommandPrefix) {
             return false;
         }
 
-        var name = text.AsSpan(1);
-        var nameEnd = name.IndexOfAny(' ', BotMentionSeparator);
-        if (nameEnd >= 0) {
-            name = name[..nameEnd];
+        var token = text.AsSpan(1);
+        var tokenEnd = token.IndexOfAny(' ', '\n');
+        if (tokenEnd >= 0) {
+            token = token[..tokenEnd];
+        }
+
+        var name = token;
+        var mentionStart = token.IndexOf(BotMentionSeparator);
+        if (mentionStart >= 0) {
+            name = token[..mentionStart];
+            var mention = token[(mentionStart + 1)..];
+            if (botUsername is not null && !mention.Equals(botUsername, StringComparison.OrdinalIgnoreCase)) {
+                return false;
+            }
         }
 
         return name.Equals(command, StringComparison.OrdinalIgnoreCase);

@@ -21,5 +21,5 @@ public class UserSharedDto
     /// bot by some other means.
     /// </summary>
     [JsonPropertyName("user_id")]
-    public int UserId { get; set; }
+    public long UserId { get; set; }
 }

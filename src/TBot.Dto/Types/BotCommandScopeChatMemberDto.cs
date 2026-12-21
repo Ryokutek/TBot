@@ -23,5 +23,5 @@ public class BotCommandScopeChatMemberDto
 	/// Unique identifier of the target user
 	/// </summary>
 	[JsonPropertyName("user_id")]
-	public int UserId { get; set; }
+	public long UserId { get; set; }
 }

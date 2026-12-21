@@ -84,6 +84,18 @@ public class TBotClient(
         return SendAsync<bool>(request, cancellationToken);
     }
 
+    public Task<ResponseDto<ChatMemberDto>> GetChatMemberAsync(GetChatMemberOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/getChatMember", options);
+        return SendAsync<ChatMemberDto>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<bool>> SetMyCommandsAsync(SetMyCommandsOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/setMyCommands", options);
+        return SendAsync<bool>(request, cancellationToken);
+    }
+
     private Task<ResponseDto<MessageDto>> SendBaseRequestAsync(string endpoint, BaseOptions options, CancellationToken cancellationToken)
     {
         var request = RequestDescriptor.CreatePost(endpoint, options);

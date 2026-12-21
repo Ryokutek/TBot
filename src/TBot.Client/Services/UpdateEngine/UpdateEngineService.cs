@@ -8,11 +8,12 @@ namespace TBot.Client.Services.UpdateEngine;
 public class UpdateEngineService(
     IServiceProvider serviceProvider,
     IEnumerable<IUpdateTrigger> updateTriggers,
-    UpdateFallback? fallback = null) : IUpdateEngineService
+    UpdateFallback? fallback = null,
+    BotIdentity? botIdentity = null) : IUpdateEngineService
 {
     public async Task ExecuteAsync(UpdateDto updateDto, CancellationToken cancellationToken = default)
     {
-        var context = UpdateContext.Create(updateDto);
+        var context = UpdateContext.Create(updateDto, botIdentity?.Username);
         var handlerTypes = await FindHandlerTypesAsync(context, cancellationToken);
 
         foreach (var handlerType in handlerTypes)

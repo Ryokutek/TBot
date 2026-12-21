@@ -30,7 +30,8 @@ public class TBotBuilder
         
         _serviceCollection
             .AddHttpClient<IRequestService, TBotRequestService>().Services
-            .AddTransient<ITBotClient, TBotClient>();
+            .AddTransient<ITBotClient, TBotClient>()
+            .AddSingleton<BotIdentity>();
     }
 
     public TBotBuilder EnableCallLimiter()

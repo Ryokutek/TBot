@@ -8,16 +8,18 @@ public class UpdateContext
     public long UserId { get;  }
     public long ChatId { get; }
     public long UpdateId { get;  }
+    public string? BotUsername { get; }
     
-    private UpdateContext(UpdateDto updateDto, long userId, long chatId, long updateId)
+    private UpdateContext(UpdateDto updateDto, long userId, long chatId, long updateId, string? botUsername)
     {
+        BotUsername = botUsername;
         UpdateDto = updateDto;
         UserId = userId;
         ChatId = chatId;
         UpdateId = updateId;
     }
 
-    public static UpdateContext Create(UpdateDto updateDto)
+    public static UpdateContext Create(UpdateDto updateDto, string? botUsername = null)
     {
         var userId = ExtractUserId(updateDto);
 
@@ -25,7 +27,8 @@ public class UpdateContext
             updateDto,
             userId,
             ExtractChatId(updateDto) ?? userId,
-            ExtractUpdateId(updateDto));
+            ExtractUpdateId(updateDto),
+            botUsername);
     }
     
     private static long ExtractUserId(UpdateDto update)
