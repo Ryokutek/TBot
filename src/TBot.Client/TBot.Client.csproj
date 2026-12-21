@@ -5,7 +5,7 @@
         <LangVersion>14</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <Version>0.11.1</Version>
+        <Version>0.11.2</Version>
         <Authors>Makkusava,Kombushi</Authors>
         <Company>Ryokutek</Company>
         <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
@@ -26,8 +26,4 @@
       <ProjectReference Include="..\TBot.Core\TBot.Core.csproj" />
       <ProjectReference Include="..\TBot.Dto\TBot.Dto.csproj" />
     </ItemGroup>
-
-    <Target Condition="$(Configuration) == 'Debug'" Name="NugetPackAutoVersioning" AfterTargets="Build">
-        <Exec Command="dotnet pack -p:PackageVersion=$([System.DateTime]::Now.ToString(&quot;yyyy.MM.dd.HHmm&quot;)) --no-build --configuration $(Configuration) --output &quot;$(SolutionDir)nuget-local&quot;" />
-    </Target>
 </Project>

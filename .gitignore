@@ -32,6 +32,7 @@ bld/
 #wwwroot/
 
 src/nupkgs
+nuget-local/
 
 # MSTest test Results
 [Tt]est[Rr]esult*/

@@ -41,8 +41,7 @@ public class TBotBuilder
     
     public TBotBuilder AddLongPolling()
     {
-        //TODO: Singleton
-        _serviceCollection.AddTransient<ILongPollingService, LongPollingService>();
+        _serviceCollection.AddSingleton<ILongPollingService, LongPollingService>();
         return this;
     }
     
