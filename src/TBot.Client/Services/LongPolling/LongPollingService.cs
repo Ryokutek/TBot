@@ -6,6 +6,7 @@ using TBot.Core.LongPolling.Interfaces;
 using TBot.Core.RequestOptions;
 using TBot.Core.TBot.EnvironmentManagement;
 using TBot.Core.TBot.Interfaces;
+using TBot.Dto.Responses;
 using TBot.Dto.Updates;
 
 namespace TBot.Client.Services.LongPolling;
@@ -58,6 +59,18 @@ public sealed class LongPollingService : ILongPollingService
             {
                 var response = await _botClient.GetUpdateAsync(_updateOptions, ct);
 
+                if (!response.StatusOk)
+                {
+                    var delayMs = ResolveFailureDelayMs(response, errorDelayMs);
+                    _logger?.LogError(
+                        "getUpdates failed. ErrorCode: {ErrorCode}, Description: {Description}. Retrying in {DelayMs} ms.",
+                        response.ErrorCode, response.Description, delayMs);
+
+                    await Task.Delay(delayMs, ct);
+                    errorDelayMs = Math.Min(maxErrorDelayMs, errorDelayMs * 2);
+                    continue;
+                }
+
                 var updates = response.Result;
                 if (updates is null || updates.Count == 0)
                 {
@@ -98,6 +111,17 @@ public sealed class LongPollingService : ILongPollingService
                 errorDelayMs = Math.Min(maxErrorDelayMs, errorDelayMs * 2);
             }
         }
+    }
+
+    private static int ResolveFailureDelayMs(ResponseDto<List<UpdateDto>> response, int errorDelayMs)
+    {
+        var retryAfterSeconds = response.ResponseParameters?.RetryAfter;
+        if (retryAfterSeconds is > 0)
+        {
+            return retryAfterSeconds.Value * 1000;
+        }
+
+        return errorDelayMs;
     }
 
     private async Task ProcessUpdateSafelyAsync(UpdateDto update, Func<UpdateDto, Task> updateAction, CancellationToken ct)
