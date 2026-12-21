@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TBot.Dto.Types;
 
 /// <summary>
@@ -5,4 +7,12 @@ namespace TBot.Dto.Types;
 /// </summary>
 public class MenuButtonDto
 {
+	[JsonPropertyName("type")]
+	public string Type { get; set; } = null!;
+
+	[JsonPropertyName("text")]
+	public string? Text { get; set; }
+
+	[JsonPropertyName("web_app")]
+	public WebAppInfoDto? WebApp { get; set; }
 }

@@ -1,13 +1,19 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using TBot.Client.Asp.Extensions.MiniApps.Access;
+using TBot.Client.Asp.Extensions.MiniApps.Configuration;
 using TBot.Client.Services.CallLimiter;
 using TBot.Client.Services.HttpRequests;
 using TBot.Client.Services.LongPolling;
+using TBot.Client.Services.MiniApps;
 using TBot.Client.Services.UpdateEngine;
 using TBot.Core.CallLimiter.Interfaces;
 using TBot.Core.ConfigureOptions;
 using TBot.Core.LongPolling.Interfaces;
+using TBot.Core.MiniApps.Interfaces;
 using TBot.Core.RequestManagement.Interfaces;
 using TBot.Core.TBot.Interfaces;
 using TBot.Core.UpdateEngine;
@@ -50,6 +56,28 @@ public class TBotBuilder
     {
         _serviceCollection.AddScoped<IUpdateEngineService, UpdateEngineService>();
         return new UpdateEngineBuilder(_serviceCollection);
+    }
+
+    public MiniAppBuilder AddMiniApp(Action<MiniAppOptions>? configure = null)
+    {
+        var optionsBuilder = _serviceCollection
+            .AddOptions<MiniAppOptions>()
+            .Bind(_configuration.GetSection($"{TBotOptions.OptionsName}:{MiniAppOptions.OptionsName}"));
+        if (configure is not null) {
+            optionsBuilder.Configure(configure);
+        }
+
+        optionsBuilder.ValidateOnStart();
+        _serviceCollection.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<MiniAppOptions>, MiniAppOptionsValidator>());
+
+        _serviceCollection.TryAddSingleton(TimeProvider.System);
+        _serviceCollection.TryAddSingleton<IMiniAppInitDataVerifier, MiniAppInitDataVerifier>();
+        _serviceCollection.TryAddSingleton<IMiniAppLauncher, MiniAppLauncher>();
+        _serviceCollection.TryAddScoped<IMiniAppEngineService, MiniAppEngineService>();
+        _serviceCollection.TryAddScoped<MiniAppContextHolder>();
+        _serviceCollection.TryAddScoped(services => services.GetRequiredService<MiniAppContextHolder>().Context);
+
+        return new MiniAppBuilder(_serviceCollection);
     }
 
     private void ConfigureOptions()

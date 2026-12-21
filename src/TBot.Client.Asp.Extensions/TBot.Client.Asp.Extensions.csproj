@@ -5,7 +5,7 @@
         <LangVersion>14</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <Version>0.13.0</Version>
+        <Version>0.14.0</Version>
         <Authors>Makkusava,Kombushi</Authors>
         <Company>Ryokutek</Company>
         <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
@@ -28,6 +28,10 @@
     <ItemGroup>
       <ProjectReference Include="..\TBot.Client\TBot.Client.csproj" />
       <ProjectReference Include="..\TBot.Core\TBot.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Include="MiniApps\Client\client.js" LogicalName="TBot.MiniApps.client.js" />
     </ItemGroup>
 
 </Project>

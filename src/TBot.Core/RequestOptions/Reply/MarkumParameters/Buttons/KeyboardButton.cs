@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using TBot.Core.RequestOptions.Reply.MarkumParameters.Buttons.RequestButtonParameter;
+using TBot.Core.RequestOptions.WebApps;
 
 namespace TBot.Core.RequestOptions.Reply.MarkumParameters.Buttons;
 
@@ -20,7 +21,6 @@ public class KeyboardButton : Button
     [JsonProperty("request_poll", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public KeyboardButtonPollType? RequestPoll { get; set; }
     
-    //TODO: 1.0
-    /*[Parameter("web_app")]
-    public WebApp? WebApp { get; set; }*/
+    [JsonProperty("web_app", DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public WebAppInfo? WebApp { get; set; }
 }

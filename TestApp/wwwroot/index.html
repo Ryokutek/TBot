@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TBot Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<button id="greet">Greet</button>
+<p id="output"></p>
+<script type="module">
+    import { call, webApp } from '/tbot/miniapp/client.js';
+
+    const output = document.getElementById('output');
+
+    document.getElementById('greet').addEventListener('click', async () => {
+        try {
+            const greeting = await call('greet', { name: webApp?.initDataUnsafe?.user?.first_name ?? 'stranger' });
+            output.textContent = greeting.text;
+        } catch (error) {
+            output.textContent = error.message;
+        }
+    });
+
+    webApp?.ready();
+</script>
+</body>
+</html>

@@ -28,6 +28,11 @@ public class UpdateEngineBuilder(IServiceCollection serviceCollection)
         return AddTrigger<THandler>(new TextTrigger<THandler>(text));
     }
 
+    public UpdateEngineBuilder AddWebAppData<THandler>(string? buttonText = null) where THandler : class, IUpdateHandler
+    {
+        return AddTrigger<THandler>(new WebAppDataTrigger<THandler>(buttonText));
+    }
+
     public UpdateEngineBuilder AddFallback<THandler>() where THandler : class, IUpdateHandler
     {
         serviceCollection.AddSingleton(new UpdateFallback(typeof(THandler)));

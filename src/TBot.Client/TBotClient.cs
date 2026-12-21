@@ -8,9 +8,13 @@ using TBot.Core.RequestManagement;
 using TBot.Core.RequestManagement.Interfaces;
 using TBot.Core.RequestManagement.Models;
 using TBot.Core.RequestOptions;
+using TBot.Core.RequestOptions.Menu;
 using TBot.Core.RequestOptions.Structure;
+using TBot.Core.RequestOptions.WebApps;
 using TBot.Core.RequestOptions.Webhook;
 using TBot.Core.TBot.Interfaces;
+using TBot.Dto.InlineModes;
+using TBot.Dto.MiniApps;
 using TBot.Dto.Responses;
 using TBot.Dto.Types;
 using TBot.Dto.Updates;
@@ -94,6 +98,30 @@ public class TBotClient(
     {
         var request = RequestDescriptor.CreatePost("/setMyCommands", options);
         return SendAsync<bool>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<bool>> SetChatMenuButtonAsync(SetChatMenuButtonOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/setChatMenuButton", options);
+        return SendAsync<bool>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<MenuButtonDto>> GetChatMenuButtonAsync(GetChatMenuButtonOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/getChatMenuButton", options);
+        return SendAsync<MenuButtonDto>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<SentWebAppMessageDto>> AnswerWebAppQueryAsync(AnswerWebAppQueryOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/answerWebAppQuery", options);
+        return SendAsync<SentWebAppMessageDto>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<PreparedInlineMessageDto>> SavePreparedInlineMessageAsync(SavePreparedInlineMessageOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/savePreparedInlineMessage", options);
+        return SendAsync<PreparedInlineMessageDto>(request, cancellationToken);
     }
 
     private Task<ResponseDto<MessageDto>> SendBaseRequestAsync(string endpoint, BaseOptions options, CancellationToken cancellationToken)

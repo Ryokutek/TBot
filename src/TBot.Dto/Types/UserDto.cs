@@ -72,4 +72,7 @@ public class UserDto
 	/// </summary>
 	[JsonPropertyName("supports_inline_queries")]
 	public bool? SupportsInlineQueries { get; set; }
+
+	[JsonPropertyName("has_main_web_app")]
+	public bool? HasMainWebApp { get; set; }
 }

@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using TBot.Core.RequestOptions.WebApps;
 
 namespace TBot.Core.RequestOptions.Reply.MarkumParameters.Buttons;
 
@@ -10,9 +11,8 @@ public class InlineKeyboardButton : Button
     [JsonProperty("callback_data", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public string CallbackData { get; set; } = null!;
     
-    //TODO: 1.0+
-    /*[Parameter("web_app")]
-    public WebApp WebApp { get; set; } = null!;*/
+    [JsonProperty("web_app", DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public WebAppInfo? WebApp { get; set; }
     
     //TODO: 1.0+
     /*[Parameter("login_url")]

@@ -1,6 +1,10 @@
 using TBot.Core.RequestManagement;
 using TBot.Core.RequestOptions;
+using TBot.Core.RequestOptions.Menu;
+using TBot.Core.RequestOptions.WebApps;
 using TBot.Core.RequestOptions.Webhook;
+using TBot.Dto.InlineModes;
+using TBot.Dto.MiniApps;
 using TBot.Dto.Responses;
 using TBot.Dto.Types;
 using TBot.Dto.Updates;
@@ -21,6 +25,10 @@ public interface ITBotClient
     Task<ResponseDto<bool>> AnswerCallbackQueryAsync(AnswerCallbackQueryOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<ChatMemberDto>> GetChatMemberAsync(GetChatMemberOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<bool>> SetMyCommandsAsync(SetMyCommandsOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<bool>> SetChatMenuButtonAsync(SetChatMenuButtonOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<MenuButtonDto>> GetChatMenuButtonAsync(GetChatMenuButtonOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<SentWebAppMessageDto>> AnswerWebAppQueryAsync(AnswerWebAppQueryOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<PreparedInlineMessageDto>> SavePreparedInlineMessageAsync(SavePreparedInlineMessageOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<List<UpdateDto>>> GetUpdateAsync(GetUpdateOptions options, CancellationToken cancellationToken = default);
 
     Task<ResponseDto<TResponseDto>> SendAsync<TResponseDto>(RequestDescriptor request, CancellationToken cancellationToken = default);

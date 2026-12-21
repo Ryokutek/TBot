@@ -1,17 +1,27 @@
 using TBot.Client.Asp.Extensions;
+using TBot.Core.MiniApps;
 using TestApp;
+using TestApp.MiniApp;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddTBot(botBuilder => botBuilder
-    .AddLongPolling()
-    .AddUpdateEngine()
-    .AddTrigger<WelcomeTrigger>()
-);
+builder.AddTBot(bot =>
+{
+    bot.AddLongPolling()
+        .AddUpdateEngine()
+        .AddTrigger<WelcomeTrigger>();
+
+    bot.AddMiniApp()
+        .AddAction<GreetHandler>("greet");
+});
 
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.RunTBot().WithUpdateEngine();
-app.MapGet("/", () => "Hello World!");
+app.UseTBotMiniApp().WithMiniAppEngine();
+app.MapGet("/me", (MiniAppContext miniApp) => miniApp.User).RequireMiniApp();
 
 await app.RunAsync();
