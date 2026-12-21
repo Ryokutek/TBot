@@ -14,7 +14,7 @@ public interface ITBotClient
     Task<ResponseDto<bool>> DeleteMessageAsync(DeleteMessageOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<bool>> DeleteMessagesAsync(DeleteMessagesOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<List<MessageDto>>> SendMediaGroupAsync(SendMediaGroupOptions options, CancellationToken cancellationToken = default);
-    Task<ResponseDto<MessageDto>> SendPhotoAsync(SendVideoOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<MessageDto>> SendPhotoAsync(SendPhotoOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> SendVideoAsync(SendVideoOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> SendMessageAsync(SendMessageOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> EditMessageTextAsync(EditMessageTextOptions options, CancellationToken cancellationToken = default);

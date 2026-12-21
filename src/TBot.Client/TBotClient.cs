@@ -46,7 +46,7 @@ public class TBotClient(
         return SendAsync<List<MessageDto>>(request, cancellationToken);
     }
     
-    public Task<ResponseDto<MessageDto>> SendPhotoAsync(SendVideoOptions options, CancellationToken cancellationToken = default)
+    public Task<ResponseDto<MessageDto>> SendPhotoAsync(SendPhotoOptions options, CancellationToken cancellationToken = default)
     {
         return SendBaseRequestAsync("/sendPhoto", options, cancellationToken);
     }

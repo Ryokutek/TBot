@@ -31,7 +31,7 @@ public class SendVideoOptions(ChatIdentifier chatId, InputFile video) : BaseOpti
     [QueryParameter("parse_mode")]
     public ParseMode? ParseMode { get; set; }
     
-    [QueryParameter("caption_entities")]
+    [QueryParameter("caption_entities", IsJson = true)]
     public List<MessageEntityDto>? CaptionEntities { get; set; }
     
     [QueryParameter("has_spoiler")]
@@ -52,6 +52,6 @@ public class SendVideoOptions(ChatIdentifier chatId, InputFile video) : BaseOpti
     [QueryParameter("allow_sending_without_reply")]
     public bool? AllowSendingWithoutReply { get; set; }
     
-    [QueryParameter("reply_markup")]
+    [QueryParameter("reply_markup", IsJson = true)]
     public ReplyMarkup? ReplyMarkup { get; set; }
 }
