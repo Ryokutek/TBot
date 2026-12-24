@@ -1,42 +1,50 @@
 name: Publish TBot libraries
 
-on: 
-  push: 
+on:
+  push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   nuget:
-    runs-on: docker-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-    - name: Build
-      run: dotnet build -c Release
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
 
-    - name: Pack setup
-      run: dotnet nuget add source ${{ secrets.NUGET_REPOSITORY_URL }} -n nuget.org -u ${{ secrets.NUGET_USERNAME }} -p ${{ secrets.NUGET_PASSWORD }} --store-password-in-clear-text
-      continue-on-error: true
+      - name: Pack
+        run: |
+          for project in TBot.Dto TBot.Core TBot.Client TBot.Client.Asp.Extensions TBot.LongCommand TBot.ReplyKeyboard; do
+            dotnet pack "src/$project" --configuration Release --output artifacts
+          done
 
-    - name: Pack
-      run: dotnet pack
-
-    - name: Publish
-      run: dotnet nuget push ./src/nupkgs/*.nupkg --api-key ${{ secrets.NUGET_TOKEN }} --source nuget.org --skip-duplicate
+      - name: Publish
+        env:
+          NUGET_TOKEN: ${{ secrets.NUGET_TOKEN }}
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_TOKEN" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   notify:
-    needs: [nuget]
-    runs-on: docker-runner
+    needs: nuget
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-    - name: Send Telegram notify
-      run: |
-        curl -X POST \
-          -H "Content-Type: application/json" \
-          -d '{
-            "chat_id": "${{ secrets.TELEGRAM_CHAT_STATUS }}",
-            "text": " ${{ github.actor }} published TBot.
-            Commit message: ${{ github.event.commits[0].message }}
-            Repository: ${{ github.repository }}
-            See changes: https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
-          }' \
-          https://api.telegram.org/bot${{ secrets.TELEGRAM_TOKEN }}/sendMessage
+      - name: Send Telegram notify
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_STATUS }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          text="$GITHUB_ACTOR published TBot.
+          Commit message: $MESSAGE
+          See changes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+          curl --fail --silent --show-error --output /dev/null \
+            --form-string "chat_id=$CHAT_ID" --form-string "text=$text" \
+            "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage"
