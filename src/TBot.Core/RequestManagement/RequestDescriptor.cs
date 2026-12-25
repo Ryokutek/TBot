@@ -10,6 +10,9 @@ public class RequestDescriptor
     public List<Header> Headers { get; private set; }
     public List<QueryParameter> QueryParameters { get; private set; }
     public List<Content> Contents { get; private set; }
+
+    private readonly List<(Stream Stream, long Position)> _seekableStreams;
+    private readonly bool _isRepeatable;
     
     private RequestDescriptor(
         HttpMethod method, 
@@ -23,6 +26,23 @@ public class RequestDescriptor
         Headers = headers;
         QueryParameters = queryParameters;
         Contents = contents;
+
+        var streams = contents.Select(content => content.Value).OfType<Stream>().ToList();
+        _isRepeatable = streams.All(stream => stream.CanSeek);
+        _seekableStreams = streams.Where(stream => stream.CanSeek).Select(stream => (stream, stream.Position)).ToList();
+    }
+
+    public bool TryRewind()
+    {
+        if (!_isRepeatable) {
+            return false;
+        }
+
+        foreach (var (stream, position) in _seekableStreams) {
+            stream.Position = position;
+        }
+
+        return true;
     }
     
     public static RequestDescriptor CreatePost(string endpoint, BaseOptions options)

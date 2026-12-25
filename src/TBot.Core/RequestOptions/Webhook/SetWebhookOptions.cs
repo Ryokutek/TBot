@@ -16,7 +16,7 @@ public class SetWebhookOptions(string url) : BaseOptions
     [QueryParameter("max_connections")]
     public int MaxConnections { get; set; }
     
-    [QueryParameter("allowed_updates")]
+    [QueryParameter("allowed_updates", IsJson = true)]
     public string[] AllowedUpdates { get; set; } = null!;
     
     [QueryParameter("drop_pending_updates")]

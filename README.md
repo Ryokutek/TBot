@@ -1,6 +1,28 @@
 # TBot
 The library for developing a Telegram bot.
 
+## Call limits
+
+`EnableCallLimiter()` keeps the bot inside the Telegram limits: requests per second for the whole bot and messages per minute for every group. A request rejected with 429 is sent again after the time Telegram asks for.
+
+The counters live in `ITBotStore`. The default store keeps them in memory; register your own implementation to share them between instances.
+
+```csharp
+builder.AddTBot(bot => bot.EnableCallLimiter());
+```
+
+```json
+"TBotOptions": {
+  "CallLimiterOptions": {
+    "MaxRequestsPerSecond": 25,
+    "MaxCalls": 20,
+    "CallsInterval": "00:01:00",
+    "MaxRetries": 3,
+    "MaxRetryAfter": "00:00:30"
+  }
+}
+```
+
 ## Mini Apps
 
 A Mini App action works like a bot command: a name is mapped to a handler, and the handler receives a verified user.

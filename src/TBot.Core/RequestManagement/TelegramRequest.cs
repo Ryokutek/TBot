@@ -11,10 +11,12 @@ public class TelegramRequest
     private const string ChatIdParameterName = "chat_id";
     
     private static string GetBaseUrl (string token) => $"{ApiUrl}/bot{token}";
+    private static readonly string[] MessageEndpointPrefixes = ["/send", "/edit"];
     private readonly RequestDescriptor _requestDescriptor;
 
     public int MessageCount { get; private set; } = 0;
     public string ChatId { get; private set; } = string.Empty;
+    public bool IsGroupChat => ChatId.StartsWith('-') || ChatId.StartsWith('@');
 
     private TelegramRequest(string token, RequestDescriptor requestDescriptor)
     {
@@ -26,7 +28,9 @@ public class TelegramRequest
             ChatId = chatIdParameter.Value!.ToString()!;
         }
 
-        MessageCount = requestDescriptor.Contents.Count == 0 ? 1 : requestDescriptor.Contents.Count;
+        if (MessageEndpointPrefixes.Any(prefix => requestDescriptor.Endpoint.StartsWith(prefix, StringComparison.Ordinal))) {
+            MessageCount = Math.Max(1, requestDescriptor.Contents.Count);
+        }
     }
 
     public static TelegramRequest Create(string token, RequestDescriptor requestDescriptor)

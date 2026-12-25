@@ -1,11 +1,13 @@
 using TBot.Core.RequestManagement;
 using TBot.Core.RequestOptions;
 using TBot.Core.RequestOptions.Menu;
+using TBot.Core.RequestOptions.Stickers;
 using TBot.Core.RequestOptions.WebApps;
 using TBot.Core.RequestOptions.Webhook;
 using TBot.Dto.InlineModes;
 using TBot.Dto.MiniApps;
 using TBot.Dto.Responses;
+using TBot.Dto.Stikers;
 using TBot.Dto.Types;
 using TBot.Dto.Updates;
 
@@ -14,12 +16,16 @@ namespace TBot.Core.TBot.Interfaces;
 public interface ITBotClient
 {
     Task<ResponseDto<UserDto>> GetMeAsync(CancellationToken cancellationToken = default);
+    Task<ResponseDto<WebhookInfoDto>> GetWebhookInfoAsync(CancellationToken cancellationToken = default);
+    Task<ResponseDto<bool>> SetWebhookAsync(SetWebhookOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<bool>> DeleteWebhookAsync(DeleteWebhookOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<bool>> DeleteMessageAsync(DeleteMessageOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<bool>> DeleteMessagesAsync(DeleteMessagesOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<List<MessageDto>>> SendMediaGroupAsync(SendMediaGroupOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> SendPhotoAsync(SendPhotoOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> SendVideoAsync(SendVideoOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<MessageDto>> SendStickerAsync(SendStickersOptions options, CancellationToken cancellationToken = default);
+    Task<ResponseDto<StickerSetDto>> GetStickerSetAsync(GetStickerSetOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> SendMessageAsync(SendMessageOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<MessageDto>> EditMessageTextAsync(EditMessageTextOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<bool>> AnswerCallbackQueryAsync(AnswerCallbackQueryOptions options, CancellationToken cancellationToken = default);

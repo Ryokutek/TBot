@@ -1,6 +1,7 @@
 using TBot.Core.RequestOptions.Reply.MarkumParameters;
 using TBot.Core.RequestOptions.Structure;
 using TBot.Dto.Types;
+using InputFile = TBot.Core.RequestOptions.Inputs.InputFile;
 
 namespace TBot.Core.RequestOptions.Stickers;
 
@@ -12,11 +13,11 @@ public class SendStickersOptions(ChatIdentifier chatId, InputFile sticker) : Bas
     [QueryParameter("message_thread_id")]
     public int MessageThreadId { get; set; }
 
-    [QueryParameter("sticker", Required = true)]
+    [ContentParameter("sticker", Required = true)]
     public InputFile Sticker { get; set; } = sticker;
 
     [QueryParameter("emoji")]
-    public string Emoji { get; set; } = null!;
+    public string? Emoji { get; set; }
     
     [QueryParameter("disable_notification")]
     public bool DisableNotification { get; set; }
