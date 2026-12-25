@@ -9,6 +9,7 @@ using TBot.Core.RequestManagement.Interfaces;
 using TBot.Core.RequestManagement.Models;
 using TBot.Core.RequestOptions;
 using TBot.Core.RequestOptions.Menu;
+using TBot.Core.RequestOptions.Stickers;
 using TBot.Core.RequestOptions.Structure;
 using TBot.Core.RequestOptions.WebApps;
 using TBot.Core.RequestOptions.Webhook;
@@ -16,6 +17,7 @@ using TBot.Core.TBot.Interfaces;
 using TBot.Dto.InlineModes;
 using TBot.Dto.MiniApps;
 using TBot.Dto.Responses;
+using TBot.Dto.Stikers;
 using TBot.Dto.Types;
 using TBot.Dto.Updates;
 
@@ -26,16 +28,26 @@ public class TBotClient(
     ILogger<ITBotClient>? logger,
     IOptions<TBotOptions> botOptions,
     IRequestService requestService,
-    IOptions<CallLimiterOptions>? limitConfig = null,
-    ICallLimiterService? callLimitService = null) : ITBotClient
+    ICallLimiterService? callLimiter = null) : ITBotClient
 {
     private readonly TBotOptions _botOptions = botOptions.Value;
-    private readonly CallLimiterOptions? _limitConfig = limitConfig?.Value;
 
     public Task<ResponseDto<UserDto>> GetMeAsync(CancellationToken cancellationToken = default)
     {
         var request = RequestDescriptor.CreatePost("/getMe", new List<QueryParameter>());
         return SendAsync<UserDto>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<WebhookInfoDto>> GetWebhookInfoAsync(CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/getWebhookInfo", new List<QueryParameter>());
+        return SendAsync<WebhookInfoDto>(request, cancellationToken);
+    }
+
+    public Task<ResponseDto<bool>> SetWebhookAsync(SetWebhookOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/setWebhook", options);
+        return SendAsync<bool>(request, cancellationToken);
     }
 
     public Task<ResponseDto<bool>> DeleteWebhookAsync(DeleteWebhookOptions options, CancellationToken cancellationToken = default)
@@ -58,6 +70,17 @@ public class TBotClient(
     public Task<ResponseDto<MessageDto>> SendVideoAsync(SendVideoOptions options, CancellationToken cancellationToken = default)
     {
         return SendBaseRequestAsync("/sendVideo", options, cancellationToken);
+    }
+
+    public Task<ResponseDto<MessageDto>> SendStickerAsync(SendStickersOptions options, CancellationToken cancellationToken = default)
+    {
+        return SendBaseRequestAsync("/sendSticker", options, cancellationToken);
+    }
+
+    public Task<ResponseDto<StickerSetDto>> GetStickerSetAsync(GetStickerSetOptions options, CancellationToken cancellationToken = default)
+    {
+        var request = RequestDescriptor.CreatePost("/getStickerSet", options);
+        return SendAsync<StickerSetDto>(request, cancellationToken);
     }
 
     public Task<ResponseDto<bool>> DeleteMessagesAsync(DeleteMessagesOptions options, CancellationToken cancellationToken = default)
@@ -138,31 +161,55 @@ public class TBotClient(
     
     public async Task<ResponseDto<TResponseDto>> SendAsync<TResponseDto>(RequestDescriptor request, CancellationToken cancellationToken = default)
     {
-        logger?.LogDebug("Request execution started. Method: {HttpMethod}. Endpoint: {Endpoint}.", 
-            request.Method, request.Endpoint);
+        for (var attempt = 0; ; attempt++) {
+            var response = await ExecuteAsync<TResponseDto>(request, cancellationToken);
+            if (response.StatusOk) {
+                return response;
+            }
 
-        var watch = Stopwatch.StartNew();
-        using var response = await SendAsync(request, cancellationToken);
-        
-        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-        var responseDto = JsonSerializer.Deserialize<ResponseDto<TResponseDto>>(responseBody);
+            var retryDelay = callLimiter?.GetRetryDelay(response, attempt);
+            if (retryDelay is null || !request.TryRewind()) {
+                logger?.LogWarning(
+                    "Telegram rejected request. Endpoint: {Endpoint}, ChatId: {ChatId}, ErrorCode: {ErrorCode}, Description: {Description}",
+                    request.Endpoint, FindChatId(request), response.ErrorCode, response.Description);
+                return response;
+            }
 
-        watch.Stop();
-        logger?.LogDebug(
-            "Request completed. StatusCode: {StatusCode}. Time: {ElapsedMilliseconds} ms. Description: {Description}.",
-            response.StatusCode, watch.ElapsedMilliseconds, responseDto?.Description);
-        
-        return responseDto ?? throw new Exception($"Couldn't deserialize an response dto. ResponseBody: {responseBody}");
+            logger?.LogWarning(
+                "Telegram rate limit hit, retrying. Endpoint: {Endpoint}, ChatId: {ChatId}, Delay: {Delay}, Attempt: {Attempt}",
+                request.Endpoint, FindChatId(request), retryDelay.Value, attempt + 1);
+            await Task.Delay(retryDelay.Value, cancellationToken);
+        }
     }
 
     public async Task<HttpResponseMessage> SendAsync(RequestDescriptor request, CancellationToken cancellationToken = default)
     {
         var telegramRequest = TelegramRequest.Create(_botOptions.Token, request);
-        
-        if (callLimitService is not null && !string.IsNullOrEmpty(telegramRequest.ChatId)) {
-            await callLimitService.WaitAsync(telegramRequest.ChatId, telegramRequest.MessageCount, _limitConfig!); 
+        if (callLimiter is not null) {
+            await callLimiter.WaitAsync(telegramRequest, cancellationToken);
         }
 
         return await requestService.SendAsync(telegramRequest.Build(), cancellationToken);
+    }
+
+    private async Task<ResponseDto<TResponseDto>> ExecuteAsync<TResponseDto>(RequestDescriptor request, CancellationToken cancellationToken)
+    {
+        logger?.LogDebug("Request execution started. Method: {HttpMethod}. Endpoint: {Endpoint}.", request.Method, request.Endpoint);
+
+        var watch = Stopwatch.StartNew();
+        using var response = await SendAsync(request, cancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+        var responseDto = JsonSerializer.Deserialize<ResponseDto<TResponseDto>>(responseBody);
+
+        logger?.LogDebug(
+            "Request completed. StatusCode: {StatusCode}. Time: {ElapsedMilliseconds} ms. Description: {Description}.",
+            response.StatusCode, watch.ElapsedMilliseconds, responseDto?.Description);
+
+        return responseDto ?? throw new Exception($"Couldn't deserialize an response dto. ResponseBody: {responseBody}");
+    }
+
+    private static object? FindChatId(RequestDescriptor request)
+    {
+        return request.QueryParameters.FirstOrDefault(parameter => parameter.Key == "chat_id")?.Value;
     }
 }

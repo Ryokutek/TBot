@@ -1,112 +1,88 @@
-﻿using System.Collections.Concurrent;
+using System.Net;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TBot.Core.CallLimiter;
 using TBot.Core.CallLimiter.Interfaces;
 using TBot.Core.ConfigureOptions;
+using TBot.Core.RequestManagement;
 using TBot.Core.TBot.Interfaces;
+using TBot.Dto.Responses;
 
 namespace TBot.Client.Services.CallLimiter;
 
-public class CallLimiterService(ITBotStore itBotStore, ILogger<ICallLimiterService>? logger = null)
-    : ICallLimiterService
+public class CallLimiterService(
+    ITBotStore botStore,
+    IOptions<CallLimiterOptions> limiterOptions,
+    TimeProvider timeProvider,
+    ILogger<ICallLimiterService>? logger = null) : ICallLimiterService
 {
-    private ConcurrentDictionary<string, Locker> Lockers { get; } = new ();
+    private const string AllRequestsKey = "all";
+    private static readonly TimeSpan RequestsInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan LockRetryDelay = TimeSpan.FromMilliseconds(10);
 
-    private CallLimiterOptions _callLimiterOptions = null!;
-    
-    private static string GetCallLimitContextKey (string key) => $"{key}:{nameof(CallLimitContext)}";
+    private readonly CallLimiterOptions _options = limiterOptions.Value;
 
-    public async Task WaitAsync(string callLimiterKey, int messageCount, CallLimiterOptions callLimiterOptions)
+    public async Task WaitAsync(TelegramRequest request, CancellationToken cancellationToken = default)
     {
-        _callLimiterOptions = callLimiterOptions;
-        Lockers.TryAdd(callLimiterKey, new Locker());
-        
-        while (true)
-        {
-            if (!await itBotStore.LockTakeAsync(callLimiterKey))
-            {
-                Wait(Lockers[callLimiterKey].LimiterStoreLock, _callLimiterOptions.StoreTimeout);
-                continue;
-            }
-            
-            var callLimiterSyncContext = await GetLimiterContextAsync(GetCallLimitContextKey(callLimiterKey));
-            try
-            {
-                if (callLimiterSyncContext.HasNext(messageCount))
-                {
-                    callLimiterSyncContext.SaveCall(messageCount);
-                    return;
-                }
-
-                var waitInterval = callLimiterSyncContext.GetWaitInterval();
-                logger?.LogDebug("Sending request blocked. WaitInterval: {WaitInterval}. CallLimiterKey: {CallLimiterKey}", waitInterval, callLimiterKey);
-                
-                await UpdateCallLimitContextAsync(GetCallLimitContextKey(callLimiterKey), callLimiterSyncContext);
-                Wait(Lockers[callLimiterKey].RequestLock, waitInterval);
-                callLimiterSyncContext.Clear();
-
-                logger?.LogDebug("Sending request unblocked. CallLimiterKey: {CallLimiterKey}", callLimiterKey);
-            }
-            catch (Exception exception)
-            {
-                logger?.LogError(exception, "Error processing call limits. CallLimiterKey: {CallLimiterKey}", callLimiterKey);
-            }
-            finally
-            {
-                await UpdateCallLimitContextAsync(GetCallLimitContextKey(callLimiterKey), callLimiterSyncContext);
-                await itBotStore.LockReleaseAsync(callLimiterKey);
-                Wake(Lockers[callLimiterKey].LimiterStoreLock);
-            }
-        }
-    }
-    
-    private async Task<CallLimitContext> GetLimiterContextAsync(string callLimiterKey)
-    {
-        CallLimitContext callLimitContext;
-        
-        if (await itBotStore.ContainsAsync(callLimiterKey))
-        {
-            callLimitContext = (await itBotStore.GetAsync<CallLimitContext>(callLimiterKey))!;
-        }
-        else
-        {
-            callLimitContext = new CallLimitContext
-            {
-                MaxCalls = _callLimiterOptions.MaxCalls,
-                Interval = _callLimiterOptions.CallsInterval
-            };
-
-            await itBotStore.SetAsync(callLimiterKey, callLimitContext);
-            logger?.LogDebug("Limit synchronization context successfully created. CallLimiterKey: {CallLimiterKey}", callLimiterKey);
+        if (request is { IsGroupChat: true, MessageCount: > 0 }) {
+            await WaitAsync(request.ChatId, request.MessageCount, _options.MaxCalls, _options.CallsInterval, cancellationToken);
         }
 
-        return callLimitContext;
+        await WaitAsync(AllRequestsKey, 1, _options.MaxRequestsPerSecond, RequestsInterval, cancellationToken);
     }
 
-    private Task UpdateCallLimitContextAsync(string callLimiterKey, CallLimitContext callLimitContext)
+    public TimeSpan? GetRetryDelay<TResultDto>(ResponseDto<TResultDto> response, int attempt)
     {
-        return itBotStore.SetAsync(callLimiterKey, callLimitContext);
+        if (response.ErrorCode != (int)HttpStatusCode.TooManyRequests || attempt >= _options.MaxRetries) {
+            return null;
+        }
+
+        if (response.ResponseParameters?.RetryAfter is not { } seconds) {
+            return null;
+        }
+
+        var delay = TimeSpan.FromSeconds(seconds);
+        return delay <= _options.MaxRetryAfter ? delay : null;
     }
-    
-    private static void Wait(object lockObject, TimeSpan interval)
+
+    private async Task WaitAsync(string limitKey, int callCount, int maxCalls, TimeSpan interval, CancellationToken cancellationToken)
     {
-        lock (lockObject)
-        {
-            Monitor.Wait(lockObject, interval);
+        var storeKey = $"{limitKey}:{nameof(CallLimitContext)}";
+        var callTime = await ReserveAsync(storeKey, callCount, Math.Max(1, maxCalls), interval, cancellationToken);
+
+        var delay = callTime - timeProvider.GetUtcNow();
+        if (delay <= TimeSpan.Zero) {
+            return;
+        }
+
+        logger?.LogDebug("Sending request blocked. WaitInterval: {WaitInterval}. CallLimiterKey: {CallLimiterKey}", delay, limitKey);
+        await Task.Delay(delay, timeProvider, cancellationToken);
+    }
+
+    private async Task<DateTimeOffset> ReserveAsync(
+        string storeKey,
+        int callCount,
+        int maxCalls,
+        TimeSpan interval,
+        CancellationToken cancellationToken)
+    {
+        await TakeLockAsync(storeKey, cancellationToken);
+        try {
+            var now = timeProvider.GetUtcNow();
+            var context = await botStore.GetAsync<CallLimitContext>(storeKey) ?? new CallLimitContext();
+            var callTime = context.Reserve(callCount, maxCalls, interval, now);
+            await botStore.SetAsync(storeKey, context, callTime - now + interval);
+            return callTime;
+        }
+        finally {
+            await botStore.LockReleaseAsync(storeKey);
         }
     }
 
-    private static void Wake(object lockObject)
+    private async Task TakeLockAsync(string storeKey, CancellationToken cancellationToken)
     {
-        lock (lockObject) 
-        {
-            Monitor.PulseAll(lockObject);
+        while (!await botStore.LockTakeAsync(storeKey)) {
+            await Task.Delay(LockRetryDelay, timeProvider, cancellationToken);
         }
     }
-}
-
-public class Locker
-{
-    public readonly object RequestLock = new ();
-    public readonly object LimiterStoreLock = new ();
 }

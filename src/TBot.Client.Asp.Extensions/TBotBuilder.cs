@@ -9,6 +9,7 @@ using TBot.Client.Services.CallLimiter;
 using TBot.Client.Services.HttpRequests;
 using TBot.Client.Services.LongPolling;
 using TBot.Client.Services.MiniApps;
+using TBot.Client.Services.Stores;
 using TBot.Client.Services.UpdateEngine;
 using TBot.Core.CallLimiter.Interfaces;
 using TBot.Core.ConfigureOptions;
@@ -42,7 +43,9 @@ public class TBotBuilder
 
     public TBotBuilder EnableCallLimiter()
     {
-        _serviceCollection.AddScoped<ICallLimiterService, CallLimiterService>();
+        _serviceCollection.TryAddSingleton(TimeProvider.System);
+        _serviceCollection.TryAddSingleton<ITBotStore, MemoryStore>();
+        _serviceCollection.AddSingleton<ICallLimiterService, CallLimiterService>();
         return this;
     }
     
