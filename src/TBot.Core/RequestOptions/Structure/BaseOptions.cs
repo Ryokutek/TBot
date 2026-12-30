@@ -15,7 +15,8 @@ public class BaseOptions
             if (value is Enum @enum)
                 value = Enum.GetName(@enum.GetType(), @enum);
             
-            if (!IsDefaultValue(value)) {
+            var isOmitted = parameter.Attribute.SendDefault ? value is null : IsDefaultValue(value);
+            if (!isOmitted) {
                 yield return new QueryParameter(parameter.Attribute.Name, 
                     parameter.Attribute.IsJson ? JsonConvert.SerializeObject(value) : value);
             }

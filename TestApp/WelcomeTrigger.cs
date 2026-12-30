@@ -6,6 +6,6 @@ public class WelcomeTrigger : SyncUpdateTrigger<WelcomeHandler>
 {
     protected override bool Check(UpdateContext context)
     {
-        return true;
+        return context.UpdateDto.Message?.From is not null;
     }
 }

@@ -37,6 +37,21 @@ public interface ITBotClient
     Task<ResponseDto<PreparedInlineMessageDto>> SavePreparedInlineMessageAsync(SavePreparedInlineMessageOptions options, CancellationToken cancellationToken = default);
     Task<ResponseDto<List<UpdateDto>>> GetUpdateAsync(GetUpdateOptions options, CancellationToken cancellationToken = default);
 
+    Task<ResponseDto<bool>> AnswerInlineQueryAsync(AnswerInlineQueryOptions options, CancellationToken cancellationToken = default)
+    {
+        return SendAsync<bool>(RequestDescriptor.CreatePost("/answerInlineQuery", options), cancellationToken);
+    }
+
+    Task<ResponseDto<bool>> EditInlineMessageTextAsync(EditInlineMessageTextOptions options, CancellationToken cancellationToken = default)
+    {
+        return SendAsync<bool>(RequestDescriptor.CreatePost("/editMessageText", options), cancellationToken);
+    }
+
+    Task<ResponseDto<bool>> SetMySettingsAsync(SetMySettingsOptions options, CancellationToken cancellationToken = default)
+    {
+        return SendAsync<bool>(RequestDescriptor.CreatePost("/setMySettings", options), cancellationToken);
+    }
+
     Task<ResponseDto<TResponseDto>> SendAsync<TResponseDto>(RequestDescriptor request, CancellationToken cancellationToken = default);
     Task<HttpResponseMessage> SendAsync(RequestDescriptor request, CancellationToken cancellationToken = default);
 }

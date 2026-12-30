@@ -77,6 +77,7 @@ public class TBotBuilder
         _serviceCollection.TryAddSingleton<IMiniAppInitDataVerifier, MiniAppInitDataVerifier>();
         _serviceCollection.TryAddSingleton<IMiniAppLauncher, MiniAppLauncher>();
         _serviceCollection.TryAddScoped<IMiniAppEngineService, MiniAppEngineService>();
+        _serviceCollection.TryAddScoped<IMiniAppStreamEngineService, MiniAppStreamEngineService>();
         _serviceCollection.TryAddScoped<MiniAppContextHolder>();
         _serviceCollection.TryAddScoped(services => services.GetRequiredService<MiniAppContextHolder>().Context);
 

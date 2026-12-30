@@ -5,6 +5,8 @@ namespace TBot.Client.Asp.Extensions.MiniApps.Configuration;
 
 internal sealed class MiniAppOptionsValidator : IValidateOptions<MiniAppOptions>
 {
+    private static readonly TimeSpan MaxStreamHeartbeat = TimeSpan.FromSeconds(30);
+
     public ValidateOptionsResult Validate(string? name, MiniAppOptions options)
     {
         var failures = new List<string>();
@@ -23,6 +25,10 @@ internal sealed class MiniAppOptionsValidator : IValidateOptions<MiniAppOptions>
 
         if (options.MaxPayloadBytes <= 0) {
             failures.Add($"{nameof(MiniAppOptions.MaxPayloadBytes)} must be positive");
+        }
+
+        if (options.StreamHeartbeat <= TimeSpan.Zero || options.StreamHeartbeat > MaxStreamHeartbeat) {
+            failures.Add($"{nameof(MiniAppOptions.StreamHeartbeat)} must be positive and not longer than {MaxStreamHeartbeat.TotalSeconds} seconds");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

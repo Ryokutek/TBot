@@ -33,6 +33,16 @@ public class UpdateEngineBuilder(IServiceCollection serviceCollection)
         return AddTrigger<THandler>(new WebAppDataTrigger<THandler>(buttonText));
     }
 
+    public UpdateEngineBuilder AddInlineQuery<THandler>() where THandler : class, IUpdateHandler
+    {
+        return AddTrigger<THandler>(new InlineQueryTrigger<THandler>());
+    }
+
+    public UpdateEngineBuilder AddChosenInlineResult<THandler>(string route) where THandler : class, IUpdateHandler
+    {
+        return AddTrigger<THandler>(new ChosenInlineResultTrigger<THandler>(route));
+    }
+
     public UpdateEngineBuilder AddFallback<THandler>() where THandler : class, IUpdateHandler
     {
         serviceCollection.AddSingleton(new UpdateFallback(typeof(THandler)));

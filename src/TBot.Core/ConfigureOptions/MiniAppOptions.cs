@@ -9,4 +9,5 @@ public class MiniAppOptions
     public string ApiPath { get; set; } = "/tbot/miniapp";
     public TimeSpan InitDataLifetime { get; set; } = TimeSpan.FromHours(24);
     public int MaxPayloadBytes { get; set; } = 256 * 1024;
+    public TimeSpan StreamHeartbeat { get; set; } = TimeSpan.FromSeconds(15);
 }

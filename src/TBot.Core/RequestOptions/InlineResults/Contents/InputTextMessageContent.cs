@@ -11,4 +11,7 @@ public class InputTextMessageContent(string messageText)
     [JsonProperty("parse_mode", NullValueHandling = NullValueHandling.Ignore)]
     [JsonConverter(typeof(StringEnumConverter))]
     public ParseMode? ParseMode { get; set; }
+
+    [JsonProperty("link_preview_options", NullValueHandling = NullValueHandling.Ignore)]
+    public LinkPreviewOptions? LinkPreviewOptions { get; set; }
 }
