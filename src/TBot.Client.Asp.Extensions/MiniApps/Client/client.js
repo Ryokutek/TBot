@@ -34,11 +34,12 @@ export async function* stream(name, payload, { signal } = {}) {
 
     const controller = new AbortController();
     const abort = () => controller.abort();
+    const url = new URL(`stream/${encodeURIComponent(name)}`, baseUrl);
+    const request = createRequest(payload, controller.signal);
     signal?.addEventListener('abort', abort);
 
     try {
-        const url = new URL(`stream/${encodeURIComponent(name)}`, baseUrl);
-        const response = await waitFor(fetch(url, createRequest(payload, controller.signal)), abort);
+        const response = await waitFor(fetch(url, request), abort);
 
         if (!isEventStream(response)) {
             throw createError(await waitFor(response.json().catch(() => null), abort), response.status);

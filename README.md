@@ -116,7 +116,12 @@ public class RoomHandler(IRooms rooms) : MiniAppStreamHandlerBase<RoomRequest>
 
 `Fail` sends the same JSON error as an action, before the stream starts. Use `MiniAppStreamHandlerBase` without a type argument when the stream has no request body.
 
-The cancellation token fires when the client disconnects and when the host starts to shut down. Pass it to everything the stream waits for: a stream that ignores it holds up the shutdown. The handler and its scoped services live as long as the stream, so do not keep a database connection in them.
+The cancellation token fires when the client disconnects and when the host starts to shut down. A stream handler must pass it to everything it waits for. A stream that ignores the token:
+
+- holds up the shutdown;
+- outlives its client: the enumeration and its scope stay alive until the next event, or forever if none comes.
+
+The handler and its scoped services live as long as the stream, so do not keep a database connection in them.
 
 ```js
 import { stream, MiniAppError } from '/tbot/miniapp/client.js';
@@ -131,11 +136,13 @@ for await (const { name, data } of stream('room', { roomId: 7 }, { signal: leavi
 | How the loop ends | Meaning |
 | --- | --- |
 | It finishes, `signal` is aborted | The app left the stream |
-| It finishes, `signal` is not aborted | The handler has no more events |
+| It finishes, `signal` is not aborted | The handler has no more events, see below |
 | `MiniAppError` with `error: 'stream_lost'` and `status: 0` | The connection broke, the handler failed, the host stopped, or nothing arrived for 35 seconds |
 | `MiniAppError` with any other `error` | The server refused the stream |
 
 The client does not reconnect. The application opens the stream again after `stream_lost`, with a growing pause between the attempts. Events sent in between are not repeated, so let the handler send the current state as its first event.
+
+The protocol has no closing event. A proxy that turns a cut connection into a normal end looks the same as a handler that has finished, so an application whose stream should never end opens it again after a normal end as well.
 
 Without the client, send `POST {ApiPath}/stream/{name}` with the same header and body as for an action. The response is `text/event-stream`, the data of every event is JSON:
 
@@ -193,6 +200,8 @@ An app opened with `ReplyButton` gets empty init data, so actions reject it. It 
 - `StartParam` is chosen by whoever created the link. Check access to anything it points to, for example group membership.
 - Data received through `AddWebAppData` can be forged by the client.
 - Init data can be reused until `InitDataLifetime` expires, so make actions safe to repeat.
+- Init data is checked only when a stream opens, so an open stream outlives `InitDataLifetime`.
+- The library does not limit the number of streams per user, and every stream holds its own service scope. Cap them in the handler, and keep any queue behind a stream bounded.
 
 ## Inline mode
 
