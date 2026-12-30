@@ -5,18 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TBot Mini App</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { margin: 24px; font: 20px system-ui, sans-serif; background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #000); }
+        button:disabled { opacity: 0.4; }
+        button { font: inherit; padding: 12px 20px; margin: 0 8px 12px 0; border: 0; border-radius: 10px; background: var(--tg-theme-button-color, #2481cc); color: var(--tg-theme-button-text-color, #fff); }
+        #output { font-size: 28px; }
+    </style>
 </head>
 <body>
-<button id="greet">Greet</button>
-<button id="count">Count</button>
-<button id="stop">Stop</button>
-<p id="output"></p>
+<button id="greet" disabled>Greet</button>
+<button id="count" disabled>Count</button>
+<button id="stop" disabled>Stop</button>
+<p id="output">loading the script…</p>
 <script type="module">
     import { call, stream, webApp } from '/tbot/miniapp/client.js';
 
     const output = document.getElementById('output');
 
     document.getElementById('greet').addEventListener('click', async () => {
+        output.textContent = 'calling…';
         try {
             const greeting = await call('greet', { name: webApp?.initDataUnsafe?.user?.first_name ?? 'stranger' });
             output.textContent = greeting.text;
@@ -30,9 +37,13 @@
     document.getElementById('count').addEventListener('click', async () => {
         counting?.abort();
         counting = new AbortController();
+        const tapped = performance.now();
+        let firstAfter = null;
+        output.textContent = 'opening…';
         try {
             for await (const { data } of stream('counter', { from: 1 }, { signal: counting.signal })) {
-                output.textContent = data.value;
+                firstAfter ??= ((performance.now() - tapped) / 1000).toFixed(1);
+                output.textContent = `${data.value} (first event after ${firstAfter} s)`;
             }
         } catch (error) {
             output.textContent = `${error.error}: ${error.message}`;
@@ -41,6 +52,10 @@
 
     document.getElementById('stop').addEventListener('click', () => counting?.abort());
 
+    for (const button of document.querySelectorAll('button')) {
+        button.disabled = false;
+    }
+    output.textContent = 'ready, tap a button';
     webApp?.ready();
 </script>
 </body>
