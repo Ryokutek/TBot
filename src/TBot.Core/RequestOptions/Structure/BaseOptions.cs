@@ -6,6 +6,8 @@ namespace TBot.Core.RequestOptions.Structure;
 
 public class BaseOptions
 {
+    private static readonly JsonConverter[] JsonConverters = [new MessageEntityConverter()];
+
     public virtual IEnumerable<QueryParameter> ToParameters()
     {
         foreach (var parameter in GetParameters<QueryParameterAttribute>())
@@ -18,7 +20,7 @@ public class BaseOptions
             var isOmitted = parameter.Attribute.SendDefault ? value is null : IsDefaultValue(value);
             if (!isOmitted) {
                 yield return new QueryParameter(parameter.Attribute.Name, 
-                    parameter.Attribute.IsJson ? JsonConvert.SerializeObject(value) : value);
+                    parameter.Attribute.IsJson ? JsonConvert.SerializeObject(value, JsonConverters) : value);
             }
             else if(parameter.Attribute.Required) {
                 throw new Exception($"Required property not set on property: {parameter.PropertyInfo.Name}");
