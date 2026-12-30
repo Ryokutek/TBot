@@ -22,7 +22,7 @@ public class SendAudioOptions(ChatIdentifier chatId, InputFile audio) : BaseOpti
     [QueryParameter("parse_mode")]
     public ParseMode? ParseMode { get; set; }
     
-    [QueryParameter("caption_entities")]
+    [QueryParameter("caption_entities", IsJson = true)]
     public List<MessageEntityDto>? CaptionEntities { get; set; }
     
     [QueryParameter("duration")]
@@ -43,7 +43,7 @@ public class SendAudioOptions(ChatIdentifier chatId, InputFile audio) : BaseOpti
     [QueryParameter("protect_content")]
     public bool? ProtectContent { get; set; }
     
-    [QueryParameter("reply_parameters")]
+    [QueryParameter("reply_parameters", IsJson = true)]
     public ReplyParameters? ReplyParameters { get; set; }
     
     [QueryParameter("reply_markup")]

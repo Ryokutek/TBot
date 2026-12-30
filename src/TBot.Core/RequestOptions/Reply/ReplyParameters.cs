@@ -1,28 +1,31 @@
-using TBot.Core.RequestOptions.Structure;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using TBot.Dto.Types;
 
 namespace TBot.Core.RequestOptions.Reply;
 
 public abstract class ReplyParameters(int messageId)
 {
-    [QueryParameter("message_id", Required = true)]
+    [JsonProperty("message_id")]
     public int MessageId { get; set; } = messageId;
 
-    [QueryParameter("chat_id")]
+    [JsonProperty("chat_id", NullValueHandling = NullValueHandling.Ignore)]
+    [JsonConverter(typeof(ChatIdentifierConverter))]
     public ChatIdentifier? ChatId { get; set; }
     
-    [QueryParameter("allow_sending_without_reply")]
+    [JsonProperty("allow_sending_without_reply", NullValueHandling = NullValueHandling.Ignore)]
     public bool? AllowSendingWithoutReply { get; set; }
 
-    [QueryParameter("quote")]
+    [JsonProperty("quote", NullValueHandling = NullValueHandling.Ignore)]
     public string? Quote { get; set; }
     
-    [QueryParameter("quote_parse_mode")]
+    [JsonProperty("quote_parse_mode", NullValueHandling = NullValueHandling.Ignore)]
+    [JsonConverter(typeof(StringEnumConverter))]
     public ParseMode? QuoteParseMode { get; set; }
     
-    [QueryParameter("quote_position")]
+    [JsonProperty("quote_entities", NullValueHandling = NullValueHandling.Ignore)]
     public List<MessageEntityDto>? MessageEntities { get; set; }
     
-    [QueryParameter("quote_position", Required = true)]
+    [JsonProperty("quote_position", NullValueHandling = NullValueHandling.Ignore)]
     public int? QuotePosition { get; set; }
 }
