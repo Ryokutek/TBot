@@ -13,7 +13,14 @@ public static class CurrentRequestMapper
 
         if (update.CallbackQuery is not null)
         {
-            return CurrentRequest.Create(Guid.NewGuid(), update.CallbackQuery!.Message!.Chat.Id, update.CallbackQuery!.From.Id);
+            var userId = update.CallbackQuery.From.Id;
+            return CurrentRequest.Create(Guid.NewGuid(), update.CallbackQuery.Message?.Chat.Id ?? userId, userId);
+        }
+
+        var inlineUser = update.InlineQuery?.From ?? update.ChosenInlineResult?.From;
+        if (inlineUser is not null)
+        {
+            return CurrentRequest.Create(Guid.NewGuid(), inlineUser.Id, inlineUser.Id);
         }
 
         return CurrentRequest.CreateEmpty();

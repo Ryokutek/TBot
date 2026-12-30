@@ -1,25 +1,14 @@
-using TBot.Core.MiniApps.InitData;
 using TBot.Core.MiniApps.Interfaces;
 using TBot.Core.MiniApps.Payloads;
 using TBot.Core.MiniApps.Results;
-using TBot.Dto.MiniApps;
 
 namespace TBot.Core.MiniApps;
 
-public abstract class MiniAppHandlerCore : IMiniAppHandler
+public abstract class MiniAppHandlerCore : MiniAppContextHandler, IMiniAppHandler
 {
-    protected MiniAppInitData InitData { get; private set; } = null!;
-    protected MiniAppUserDto User { get; private set; } = null!;
-    protected long UserId { get; private set; }
-    protected string? StartParam { get; private set; }
-
     public Task<MiniAppResult> ExecuteAsync(MiniAppContext context, MiniAppPayload payload, CancellationToken cancellationToken)
     {
-        InitData = context.InitData;
-        User = context.User;
-        UserId = context.UserId;
-        StartParam = context.StartParam;
-
+        SetContext(context);
         return HandleAsync(payload, cancellationToken);
     }
 

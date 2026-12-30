@@ -158,8 +158,9 @@ public sealed class LongPollingService : ILongPollingService
     {
         public static ChatUserKey From(UpdateDto update)
         {
-            var chatId = update.Message?.Chat.Id ?? update.CallbackQuery?.From.Id ?? 0;
-            var userId = update.Message?.From?.Id ?? update.CallbackQuery?.From.Id ?? 0;
+            var inlineUserId = update.InlineQuery?.From.Id ?? update.ChosenInlineResult?.From.Id ?? 0;
+            var chatId = update.Message?.Chat.Id ?? update.CallbackQuery?.From.Id ?? inlineUserId;
+            var userId = update.Message?.From?.Id ?? update.CallbackQuery?.From.Id ?? inlineUserId;
             return new ChatUserKey(chatId, userId);
         }
     }

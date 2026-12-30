@@ -8,9 +8,11 @@
 </head>
 <body>
 <button id="greet">Greet</button>
+<button id="count">Count</button>
+<button id="stop">Stop</button>
 <p id="output"></p>
 <script type="module">
-    import { call, webApp } from '/tbot/miniapp/client.js';
+    import { call, stream, webApp } from '/tbot/miniapp/client.js';
 
     const output = document.getElementById('output');
 
@@ -22,6 +24,22 @@
             output.textContent = error.message;
         }
     });
+
+    let counting = null;
+
+    document.getElementById('count').addEventListener('click', async () => {
+        counting?.abort();
+        counting = new AbortController();
+        try {
+            for await (const { data } of stream('counter', { from: 1 }, { signal: counting.signal })) {
+                output.textContent = data.value;
+            }
+        } catch (error) {
+            output.textContent = `${error.error}: ${error.message}`;
+        }
+    });
+
+    document.getElementById('stop').addEventListener('click', () => counting?.abort());
 
     webApp?.ready();
 </script>
